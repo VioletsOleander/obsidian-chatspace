@@ -59,21 +59,6 @@ export class ChatView extends ItemView {
       return false;
     });
 
-    scope.register(["Ctrl"], "c", () => {
-      const content = this.#service.getExchanges().last()?.reply;
-
-      if (content === undefined) {
-        new Notice("No existing reply to copy");
-        return false;
-      }
-
-      navigator.clipboard.writeText(content)
-        .then(() => new Notice("Copied message"))
-        .catch(() => new Notice("Failed to copy message"));
-
-      return false;
-    });
-
     scope.register(["Ctrl", "Shift"], "n", () => {
       this.#service.refresh();
 
