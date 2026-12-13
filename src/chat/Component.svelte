@@ -41,6 +41,7 @@ export function focusInputBox(): void {
 <div class="component">
   <div class="qrbox-list" bind:this={boxList}>
     {#each service.getExchanges() as exchange}
+      {@const pending = exchange.reply.status === "pending"}
       <div class="query-box">
         <span
           class="query-icon"
@@ -64,19 +65,31 @@ export function focusInputBox(): void {
           ></span>
         </button>
       </div>
-      <div class="reply-box">
+      <div class="reply-box" aria-busy={pending}>
         <span
           class="reply-icon"
           {@attach (node: HTMLSpanElement) => {
             setIcon(node, "bot");
           }}
         ></span>
-        <Markdown view={view} getContent={() => exchange.reply} />
+        {#if pending}
+          <span
+            class="pending-indicator"
+            role="status"
+            aria-label="waiting for response"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        {:else}
+          <Markdown view={view} getContent={() => exchange.reply.content} />
+        {/if}
         <button
           class="copy-button"
           aria-label="Copy"
           onclick={() => {
-            copy(exchange.reply);
+            copy(exchange.reply.content);
           }}
         >
           <span
@@ -156,5 +169,45 @@ export function focusInputBox(): void {
 
 .copy-icon {
   --icon-size: 16px;
+}
+
+.pending-indicator {
+  /* Properties for serving as a container element */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  /* Properties for serving as a contained element */
+  flex: 70;
+  min-height: 1.5em;
+  margin: 1.5px;
+  padding-left: 2px;
+}
+
+.pending-indicator span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  animation: pending-bounce 1.2s infinite ease-in-out both;
+}
+
+.pending-indicator span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pending-indicator span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pending-bounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
 }
 </style>

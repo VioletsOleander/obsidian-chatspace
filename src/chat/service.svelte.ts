@@ -2,9 +2,19 @@ import { Notice, SecretStorage } from "obsidian";
 
 import OpenAI from "openai";
 
+type ReplyStatus =
+  | "pending"
+  | "streaming"
+  | "done";
+
+interface Reply {
+  status: ReplyStatus;
+  content: string;
+}
+
 interface Exchange {
   query: string;
-  reply: string;
+  reply: Reply;
 }
 
 interface Config {
@@ -46,14 +56,18 @@ class ChatService {
       stream: true,
       previous_response_id: this.prevResponseId,
     };
-    const index = this.exchanges.push({ query: content, reply: "" }) - 1;
+    const exchange = $state<Exchange>({
+      query: content,
+      reply: { status: "pending", content: "" },
+    });
+    this.exchanges.push(exchange);
+
+    if (this.waiting) this.stop();
+
+    this.waiting = true;
+    this.abortController = new AbortController();
 
     try {
-      if (this.waiting) this.stop();
-
-      this.waiting = true;
-      this.abortController = new AbortController();
-
       const stream = await this.client.responses.create(
         request,
         { signal: this.abortController.signal },
@@ -63,9 +77,10 @@ class ChatService {
         switch (event.type) {
           case "response.output_text.delta":
             // TODO: maybe also assign response id here
-            if (this.exchanges[index] !== undefined) {
-              this.exchanges[index].reply += event.delta;
+            if (exchange.reply.status === "pending") {
+              exchange.reply.status = "streaming";
             }
+            exchange.reply.content += event.delta;
             break;
           case "response.completed":
             this.prevResponseId = event.response.id;
@@ -73,8 +88,11 @@ class ChatService {
         }
       }
     } catch {
-      new Notice("Failed to get response");
+      if (!this.abortController?.signal.aborted) {
+        new Notice("Failed to get response");
+      }
     } finally {
+      exchange.reply.status = "done";
       this.waiting = false;
       this.abortController = null;
     }
