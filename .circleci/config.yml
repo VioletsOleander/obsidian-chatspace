@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/CircleCI-Public/circleci-yaml-language-server/main/schemas/config.json
+
+version: 2.1
+
+jobs:
+  run-hooks:
+    docker:
+      - image: cimg/node:24.11
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-deps-{{ checksum "package-lock.json" }}
+            - npm-deps-
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          paths:
+            - node_modules
+          key: npm-deps-{{ checksum "package-lock.json" }}
+      - run:
+          name: Check format
+          command: npx dprint check --allow-no-files
+      - run:
+          name: Svelte check
+          command: npx svelte-check
+      - run:
+          name: Lint
+          command: npx eslint .
+
+workflows:
+  ci:
+    jobs:
+      - run-hooks
