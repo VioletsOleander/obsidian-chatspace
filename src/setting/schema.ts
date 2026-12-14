@@ -52,13 +52,15 @@ const ProviderSettingSchema = z.object({
   apiKey: z.string(),
   models: z.array(z.string().min(1)),
   activeModel: z.string(),
-}).transform((value) => new ProviderSetting(
-  value.name,
-  value.baseURL,
-  value.apiKey,
-  value.models,
-  value.activeModel,
-));
+}).transform((value) =>
+  new ProviderSetting(
+    value.name,
+    value.baseURL,
+    value.apiKey,
+    value.models,
+    value.activeModel,
+  )
+);
 
 const SettingSchema: z.ZodType<Setting> = z.object({
   providers: z.array(ProviderSettingSchema),
@@ -121,10 +123,12 @@ const SettingSchema: z.ZodType<Setting> = z.object({
       message: `Active provider does not exist: ${setting.activeProvider}`,
     });
   }
-}).transform((value) => new Setting(
-  value.providers,
-  value.activeProvider,
-  value.prompts,
-));
+}).transform((value) =>
+  new Setting(
+    value.providers,
+    value.activeProvider,
+    value.prompts,
+  )
+);
 
 export { ProviderSetting, Setting, SettingSchema };
