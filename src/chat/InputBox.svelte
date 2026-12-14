@@ -10,6 +10,10 @@ interface Props {
 let { service }: Props = $props();
 let textArea!: HTMLTextAreaElement;
 
+let models = $derived(service.getModels());
+let currentModel = $derived(service.getModel());
+let shouldListModels = $state(false);
+
 function send(): void {
   void service.send(textArea.value);
   textArea.value = "";
@@ -21,6 +25,53 @@ export function focus(): void {
 </script>
 
 <div class="input-box">
+  {#if models.length > 0}
+    <div
+      class="model-picker"
+      onfocusout={(event) => {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) {
+          shouldListModels = false;
+        }
+      }}
+    >
+      {#if shouldListModels}
+        <div class="model-list" role="listbox" aria-label="Models">
+          {#each models as model}
+            <button
+              class="model-option"
+              class:selected={model === currentModel}
+              role="option"
+              aria-selected={model === currentModel}
+              onclick={() => {
+                service.syncModel(model);
+                shouldListModels = false;
+              }}
+            >
+              {model}
+            </button>
+          {/each}
+        </div>
+      {/if}
+      <button
+        class="model-trigger"
+        aria-label="Model"
+        aria-expanded={shouldListModels}
+        onclick={() => {
+          shouldListModels = !shouldListModels;
+        }}
+      >
+        <span class="model-name">{currentModel}</span>
+        <span
+          class="model-arrow"
+          class:open={shouldListModels}
+          {@attach (node: HTMLSpanElement) => {
+            setIcon(node, "chevron-right");
+          }}
+        ></span>
+      </button>
+    </div>
+  {/if}
   <textarea
     class="input-textarea"
     bind:this={textArea}
@@ -92,6 +143,83 @@ export function focus(): void {
   flex: 1.5;
   height: 100%; 
   width: 100%;
+}
+
+.model-picker {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  z-index: 1;
+  font-family: var(--font-interface);
+}
+
+.model-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 26px 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+}
+
+.model-trigger:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+
+.model-arrow {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: inline-flex;
+  justify-content: center;
+  width: 14px;
+  line-height: 0;
+  transform: translateY(-50%);
+  transition: transform 0.2s ease;
+}
+
+.model-arrow.open {
+  transform: translateY(-50%) rotate(-90deg);
+}
+
+.model-list {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+}
+
+.model-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 26px 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.model-option:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.model-option.selected::after {
+  content: "✓";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  display: inline-flex;
+  justify-content: center;
+  width: 14px;
+  transform: translateY(-50%);
 }
 
 .input-textarea {

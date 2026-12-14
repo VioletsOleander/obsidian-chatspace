@@ -1,33 +1,29 @@
-import { Plugin } from "obsidian";
+import * as z from "zod";
+
+import { Notice, Plugin } from "obsidian";
 
 import { ChatService } from "./chat/service.svelte";
 import { ChatView } from "./chat/view";
 import { applyPrompt } from "./commands/prompt";
 import { toggleChat } from "./commands/toggle";
-import { SettingTab } from "./setting";
+import { Setting, SettingSchema } from "./setting/schema";
+import { SettingTab } from "./setting/tab";
 
 import type { App, PluginManifest } from "obsidian";
-import type { Setting } from "./setting";
 
 class ChatSpace extends Plugin {
-  setting: Setting;
+  override settings: Setting;
   service!: ChatService;
 
   constructor(app: App, manifest: PluginManifest) {
     super(app, manifest);
-
-    this.setting = {
-      apiKey: "",
-      baseURL: "",
-      modelName: "",
-      prompts: "",
-    };
+    this.settings = new Setting([], "", "");
   }
 
   override async onload(): Promise<void> {
-    await this.loadSetting();
+    await this.#loadSetting();
 
-    this.addSettingTab(new SettingTab(this.app, this));
+    this.addSettingTab(new SettingTab(this));
 
     this.registerView(
       ChatView.viewType,
@@ -51,26 +47,28 @@ class ChatSpace extends Plugin {
       },
     });
 
-    this.service = new ChatService({
-      apiKey: this.setting.apiKey,
-      baseURL: this.setting.baseURL,
-      modelName: this.setting.modelName,
-    }, this.app.secretStorage);
+    this.service = new ChatService(this);
   }
 
   /** Save settings to `data.json`. */
   async saveSetting(): Promise<void> {
-    await this.saveData(this.setting);
+    await this.saveData(this.settings);
   }
 
-  /** Load `this.setting` from `data.json` or default values. */
-  private async loadSetting(): Promise<void> {
-    // Later source overwrite earlier ones
+  /** Load `this.settings` from `data.json` and validate its format. */
+  async #loadSetting(): Promise<void> {
     const loadedSetting = (await this.loadData()) as Partial<Setting>;
-    this.setting = {
-      ...this.setting,
-      ...loadedSetting,
-    };
+
+    try {
+      this.settings = SettingSchema.parse(loadedSetting);
+    } catch (err) {
+      const message = err instanceof z.ZodError
+        ? z.prettifyError(err)
+        : err instanceof Error
+        ? err.message
+        : String(err);
+      new Notice(`Invalid ChatSpace settings:\n${message}`);
+    }
   }
 }
 

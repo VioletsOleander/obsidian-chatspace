@@ -59,7 +59,7 @@ class PromptSuggestion extends FuzzySuggestModal<Prompt> {
 
 function makeModal(plugin: ChatSpace, editor: Editor): PromptSuggestion | null {
   try {
-    const prompts = PromptsSchema.parse(JSON.parse(plugin.setting.prompts));
+    const prompts = PromptsSchema.parse(JSON.parse(plugin.settings.prompts));
     return new PromptSuggestion(plugin, editor, prompts);
   } catch (err) {
     if (err instanceof z.ZodError) {

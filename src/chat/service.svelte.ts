@@ -1,6 +1,10 @@
-import { Notice, SecretStorage } from "obsidian";
+import { Notice } from "obsidian";
 
 import OpenAI from "openai";
+
+import { ProviderSetting } from "../setting/schema";
+
+import type { ChatSpace } from "../main";
 
 type ReplyStatus =
   | "pending"
@@ -17,26 +21,22 @@ interface Exchange {
   reply: Reply;
 }
 
-interface Config {
-  apiKey: string;
-  baseURL: string;
-  modelName: string;
-}
-
 class ChatService {
-  #config: Config;
-  #secret: SecretStorage;
-  #client!: OpenAI;
+  #plugin: ChatSpace;
+  #provider: ProviderSetting;
+  #client: OpenAI | null;
 
   #exchanges: Exchange[];
   #waiting: boolean;
 
   #abortController: AbortController | null;
 
-  constructor(config: Config, secret: SecretStorage) {
-    this.#config = config;
-    this.#secret = secret;
-    this.#updateClient();
+  constructor(plugin: ChatSpace) {
+    this.#plugin = plugin;
+    this.#provider = $state(structuredClone(
+      this.#plugin.settings.getActiveProvider() ?? ProviderSetting.empty(),
+    ));
+    this.#client = this.#buildClient();
 
     this.#exchanges = $state([]);
     this.#waiting = $state(false);
@@ -48,6 +48,15 @@ class ChatService {
   async send(content: string): Promise<void> {
     if (content.trim() === "") return;
 
+    if (this.#client === null) {
+      new Notice("Provider is not configured");
+      return;
+    }
+    if (this.#provider.activeModel === "") {
+      new Notice("No model selected");
+      return;
+    }
+
     const exchange = $state<Exchange>({
       query: content,
       reply: { status: "pending", content: "" },
@@ -55,7 +64,7 @@ class ChatService {
     this.#exchanges.push(exchange);
 
     const request: OpenAI.Responses.ResponseCreateParamsStreaming = {
-      model: this.#config.modelName,
+      model: this.#provider.activeModel,
       input: this.#buildInput(),
       stream: true,
     };
@@ -106,22 +115,35 @@ class ChatService {
     return this.#exchanges;
   }
 
+  getModels(): string[] {
+    return this.#provider.models;
+  }
+
+  getModel(): string {
+    return this.#provider.activeModel;
+  }
+
   isWaiting(): boolean {
     return this.#waiting;
   }
 
-  updateAPI(apiKey: string): void {
-    this.#config.apiKey = apiKey;
-    this.#updateClient();
+  syncModel(model: string): void {
+    if (model === this.#provider.activeModel) return;
+
+    this.#provider.activeModel = model;
+    const provider = this.#plugin.settings.getActiveProvider()!;
+    provider.activeModel = model;
+    void this.#plugin.saveSetting().catch(() => {
+      new Notice("Failed to save setting");
+    });
   }
 
-  updateURL(baseURL: string): void {
-    this.#config.baseURL = baseURL;
-    this.#updateClient();
-  }
-
-  updateModel(modelName: string): void {
-    this.#config.modelName = modelName;
+  syncProvider(): void {
+    Object.assign(
+      this.#provider,
+      structuredClone(this.#plugin.settings.getActiveProvider() ?? ProviderSetting.empty()),
+    );
+    this.#client = this.#buildClient();
   }
 
   /** Build full conversation history as Responses API input items. **/
@@ -134,10 +156,19 @@ class ChatService {
     return input;
   }
 
-  #updateClient(): void {
-    this.#client = new OpenAI({
-      apiKey: this.#secret.getSecret(this.#config.apiKey),
-      baseURL: this.#config.baseURL,
+  #buildClient(): OpenAI | null {
+    if (this.#provider.apiKey === "" || this.#provider.baseURL === "") {
+      return null;
+    }
+
+    const apiKey = this.#plugin.app.secretStorage.getSecret(this.#provider.apiKey);
+    if (apiKey === null || apiKey === "") {
+      return null;
+    }
+
+    return new OpenAI({
+      apiKey,
+      baseURL: this.#provider.baseURL,
       dangerouslyAllowBrowser: true,
     });
   }
