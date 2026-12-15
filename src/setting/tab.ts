@@ -5,7 +5,7 @@ import { ProviderEditModal } from "./providerModal";
 import { ProviderSetting } from "./schema";
 
 import type { Setting as SettingItem, SettingDefinitionItem } from "obsidian";
-import type { ChatSpace } from "../main";
+import type { ChatSpace } from "@/main";
 
 class SettingTab extends PluginSettingTab {
   #plugin: ChatSpace;

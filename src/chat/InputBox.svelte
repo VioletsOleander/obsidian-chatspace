@@ -146,18 +146,26 @@ export function focus(): void {
 }
 
 .model-picker {
+  /* Properties for serving as a container element */
   position: absolute;
   left: 3px;
   bottom: 3px;
   z-index: 1;
+  --model-padding: 10px;
+  --model-icon-size: 14px;
+
+  /* Properties for serving as a contained element */
   font-family: var(--font-interface);
 }
 
 .model-trigger {
-  position: relative;
+  /* Properties for serving as a container element */
   display: inline-flex;
   align-items: center;
-  padding: 0 26px 0 10px;
+  gap: 2px;
+
+  /* Properties for serving as a contained element */
+  padding: 0 var(--model-padding);
   border: none;
   border-radius: 8px;
   background: none;
@@ -168,36 +176,41 @@ export function focus(): void {
   background-color: var(--background-modifier-hover);
 }
 
-
 .model-arrow {
-  position: absolute;
-  right: 10px;
-  top: 50%;
+  /* Properties for serving as a container element */
   display: inline-flex;
+  align-items: center;
   justify-content: center;
-  width: 14px;
+
+  /* Properties for serving as a contained element */
+  width: var(--model-icon-size);
   line-height: 0;
-  transform: translateY(-50%);
   transition: transform 0.2s ease;
 }
 
 .model-arrow.open {
-  transform: translateY(-50%) rotate(-90deg);
+  transform: rotate(-90deg);
 }
 
 .model-list {
+  /* Properties for serving as a container element */
   position: absolute;
   left: 0;
   bottom: 100%;
+
+  /* Properties for serving as a contained element */
   width: 100%;
 }
 
 .model-option {
-  position: relative;
+  /* Properties for serving as a container element */
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+
+  /* Properties for serving as a contained element */
   width: 100%;
-  padding: 6px 26px 6px 10px;
+  padding: 6px var(--model-padding);
   border: none;
   border-radius: 8px;
   background: none;
@@ -212,14 +225,15 @@ export function focus(): void {
 }
 
 .model-option.selected::after {
-  content: "✓";
-  position: absolute;
-  right: 10px;
-  top: 50%;
+  /* Properties for serving as a container element */
   display: inline-flex;
   justify-content: center;
-  width: 14px;
-  transform: translateY(-50%);
+  margin-left: auto;
+
+  /* Properties for serving as a contained element */
+  content: "✓";
+  flex-shrink: 0;
+  width: var(--model-icon-size);
 }
 
 .input-textarea {

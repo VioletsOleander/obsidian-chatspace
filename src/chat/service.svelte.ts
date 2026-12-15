@@ -2,9 +2,9 @@ import { Notice } from "obsidian";
 
 import OpenAI from "openai";
 
-import { ProviderSetting } from "../setting/schema";
+import { ProviderSetting } from "@/setting/schema";
 
-import type { ChatSpace } from "../main";
+import type { ChatSpace } from "@/main";
 
 type ReplyStatus =
   | "pending"

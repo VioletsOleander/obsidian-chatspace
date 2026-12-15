@@ -35,6 +35,9 @@ const context = await esbuild.context({
   // Output locations
   outfile: "dist/main.js",
   // Path resolution
+  alias: {
+    "@": "./src",
+  },
   external: [
     "obsidian",
     "electron",
