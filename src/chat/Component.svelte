@@ -78,9 +78,9 @@ export function focusInputBox(): void {
             role="status"
             aria-label="waiting for response"
           >
-            <span></span>
-            <span></span>
-            <span></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
+            <span aria-hidden="true"></span>
           </span>
         {:else}
           <Markdown view={view} getContent={() => exchange.reply.content} />
@@ -189,7 +189,7 @@ export function focusInputBox(): void {
   height: 4px;
   border-radius: 50%;
   background-color: var(--text-muted);
-  animation: pending-bounce 1.2s infinite ease-in-out both;
+  animation: pending-wave 1.2s ease-in-out infinite;
 }
 
 .pending-indicator span:nth-child(2) {
@@ -200,14 +200,22 @@ export function focusInputBox(): void {
   animation-delay: 0.3s;
 }
 
-@keyframes pending-bounce {
-  0%, 80%, 100% {
-    transform: translateY(0);
-    opacity: 0.4;
+@keyframes pending-wave {
+  0%, 60%, 100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.85);
   }
-  40% {
-    transform: translateY(-4px);
+  30% {
     opacity: 1;
+    transform: translateY(-3px) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending-indicator span:nth-child(n) {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 </style>
