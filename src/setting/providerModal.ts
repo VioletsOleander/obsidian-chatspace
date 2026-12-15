@@ -1,7 +1,7 @@
 import { Modal, SecretComponent, Setting as SettingItem } from "obsidian";
 
-import type { TextAreaComponent, TextComponent } from "obsidian";
 import type { ChatSpace } from "@/main";
+import type { TextAreaComponent, TextComponent } from "obsidian";
 import type { ProviderSetting } from "./schema";
 
 class ProviderEditModal extends Modal {

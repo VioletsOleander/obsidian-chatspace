@@ -11,7 +11,8 @@
     "watch": "node esbuild.config.js",
     "build": "svelte-check && node esbuild.config.js production",
     "lint": "eslint .",
-    "svelte-check": "svelte-check"
+    "svelte-check": "svelte-check",
+    "format": "dprint fmt"
   },
   "dependencies": {
     "openai": "^6.38.0",
